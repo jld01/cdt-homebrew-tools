@@ -1,0 +1,46 @@
+name: Test formulae
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    # Run weekly to catch upstream installation regressions
+    - cron: '0 6 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  test-installation:
+    name: Test formulae on macOS
+    runs-on: macos-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Homebrew
+        run: |
+          brew update
+          brew --version
+
+      - name: Add Eclipse CDT tap
+        run: brew tap eclipse-cdt/tools "$GITHUB_WORKSPACE"
+
+      - name: Trust lldb-mi formula
+        run: brew trust --formula eclipse-cdt/tools/lldb-mi
+
+      - name: Install lldb-mi from HEAD
+        run: brew install --HEAD eclipse-cdt/tools/lldb-mi
+
+      - name: Verify lldb-mi installation
+        run: brew list --versions lldb-mi
+
+      - name: Test lldb-mi execution
+        run: brew test eclipse-cdt/tools/lldb-mi
